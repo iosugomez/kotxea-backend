@@ -1930,5 +1930,18 @@
     ],
     "valorViaje": 1,
     "dinero": 12.38
+  },
+  {
+    "id": 1794479869415,
+    "fecha": "2026-11-12",
+    "conductor": "Lide",
+    "pasajeros": [
+      "Iosu",
+      "Asier",
+      "Itziar"
+    ],
+    "valorViaje": 1,
+    "dinero": 0,
+    "marcado": false
   }
 ]
