@@ -1955,5 +1955,16 @@
     ],
     "valorViaje": 0,
     "dinero": 4.23
+  },
+  {
+    "id": 1794827119443,
+    "fecha": "2026-11-16",
+    "conductor": "Asier",
+    "pasajeros": [
+      "Lide"
+    ],
+    "valorViaje": 1,
+    "dinero": 0,
+    "marcado": false
   }
 ]
