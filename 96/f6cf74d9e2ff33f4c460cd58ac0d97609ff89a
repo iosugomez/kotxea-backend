@@ -1,0 +1,26 @@
+CLOUDFLARE_DEPLOY.md
+  s_84c8be92c7aff9::t_9c2f621ca8da3b 16-17,79
+  s_84c8be92c7aff9::t_7750d5eec622da 36-50
+  s_84c8be92c7aff9::t_d5785f9c188399 5-6,70-77
+  s_84c8be92c7aff9::t_a905f7091b70d2 2-4
+  s_84c8be92c7aff9::t_98b5a739595088 7-9,13-15
+  s_84c8be92c7aff9::t_ef61c879f195f7 18-20,33-35
+  s_84c8be92c7aff9::t_079ae0219969ea 51-53,67-69
+  s_84c8be92c7aff9::t_cc80bd9a409b75 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "96f6cf74d9e2ff33f4c460cd58ac0d97609ff89a",
+  "prompts": {},
+  "sessions": {
+    "s_84c8be92c7aff9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dd429fbd1ffe2tpCpn7kvU00iy",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "iosu.gomez <iosu.gomez@ikerlan.es>"
+    }
+  }
+}
