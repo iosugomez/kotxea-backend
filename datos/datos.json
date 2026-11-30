@@ -2037,5 +2037,16 @@
     ],
     "valorViaje": 1,
     "dinero": 4.13
+  },
+  {
+    "id": 1796052356783,
+    "fecha": "2026-11-30",
+    "conductor": "Iosu",
+    "pasajeros": [
+      "Lide"
+    ],
+    "valorViaje": 1,
+    "dinero": 0,
+    "marcado": false
   }
 ]
