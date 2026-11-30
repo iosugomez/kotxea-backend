@@ -895,33 +895,28 @@
     </div>
 
     <script>
-                        // ===== DESPERTAR SERVIDOR DE RENDER =====
-                        function despertarServidor() {
-                            // Hace un ping al servidor para que se active si está dormido
-                            fetch('https://kotxea-backend.onrender.com/datos')
-                                .catch(() => {}); // Ignorar errores, solo queremos despertar el servidor
-                        }
+                        const API_BASE = '/api';
 
-                        // ===== RESTAURAR DESDE LA NUBE (RENDER) =====
+                        // ===== RESTAURAR DESDE LA NUBE =====
                         function restaurarDesdeNube() {
-                            fetch('https://kotxea-backend.onrender.com/datos')
+                            fetch(`${API_BASE}/datos`)
                                 .then(res => res.json())
                                 .then(datos => {
                                     if (Array.isArray(datos)) {
                                         Storage.setRegistros(datos);
                                         SistemaRegistro.actualizarVistas();
-                                        alert('Datuak Render-etik berreskuratu dira');
+                                        alert('Datuak hodeitik berreskuratu dira');
                                     } else {
-                                        alert('Render-en ez dago daturik');
+                                        alert('Hodeian ez dago daturik');
                                     }
                                 })
-                                .catch(() => alert('Errorea Render-etik irakurtzean'));
+                                .catch(() => alert('Errorea hodeitik irakurtzean'));
                         }
                 // ===== TOKEN DE AUTENTICACIÓN =====
                 const USR_TOKEN_KEY = 'usr_token';
                 async function verificarToken(token) {
                     try {
-                        const res = await fetch('https://kotxea-backend.onrender.com/verify-token', {
+                        const res = await fetch(`${API_BASE}/verify-token`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ token: token })
@@ -960,7 +955,7 @@
                 function guardarEnLaNube() {
                     const datos = Storage.getRegistros();
                     const token = getToken();
-                    fetch('https://kotxea-backend.onrender.com/save', {
+                    fetch(`${API_BASE}/save`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ data: datos, token: token })
@@ -996,7 +991,7 @@
                 async function _ejecutarSincronizacion(endpoint, payload) {
                     const token = getToken();
                     try {
-                        const res = await fetch(`https://kotxea-backend.onrender.com/${endpoint}`, {
+                        const res = await fetch(`${API_BASE}/${endpoint}`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ ...payload, token })
@@ -1728,8 +1723,6 @@
         document.addEventListener('DOMContentLoaded', () => {
                                     // Pedir token si no está guardado
                                     pedirTokenSiNoHay();
-                                    // Despertar servidor de Render al cargar la página
-                                    despertarServidor();
                                     // Botón Restaurar desde la nube
                                     document.getElementById('btn-restaurar-nube').addEventListener('click', restaurarDesdeNube);
                                     // Restaurar automáticamente al iniciar SOLO si no hay operaciones pendientes

@@ -1,6 +1,6 @@
 // Service Worker para Kotxea PWA
 // Cachea archivos estaticos para funcionamiento offline
-// Las peticiones al backend de Render SIEMPRE van a red
+// Las peticiones a la API SIEMPRE van a red
 
 const CACHE_NAME = 'kotxea-cache-v3';
 
@@ -17,8 +17,6 @@ const STATIC_ASSETS = [
   SW_SCOPE + 'icons/icon-apple.png',
   SW_SCOPE + 'icons/icon-favicon.ico'
 ];
-
-const BACKEND_URL = 'kotxea-backend.onrender.com';
 
 // ===== INSTALACION: precarga archivos estaticos =====
 self.addEventListener('install', (event) => {
@@ -52,8 +50,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Las peticiones al backend SIEMPRE van a red (nunca cache)
-  if (url.hostname.includes(BACKEND_URL)) {
+  // La API nunca se cachea: sus respuestas contienen datos compartidos.
+  const apiPath = new URL('api/', SW_SCOPE).pathname;
+  if (url.origin === self.location.origin && url.pathname.startsWith(apiPath)) {
     event.respondWith(
       fetch(event.request).catch(() => {
         // Si no hay red, devolver respuesta vacia de error
