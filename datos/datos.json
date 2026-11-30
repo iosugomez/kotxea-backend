@@ -2025,7 +2025,8 @@
       "Lide"
     ],
     "valorViaje": 0,
-    "dinero": 8.32
+    "dinero": 8.32,
+    "marcado": true
   },
   {
     "id": 1795679217476,
