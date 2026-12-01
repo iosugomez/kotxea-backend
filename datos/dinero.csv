@@ -1,13 +1,13 @@
 Persona,Saldo (€)
-Iosu,26.19
-Lide,-79.24
-Asier,26.06
+Iosu,26.52
+Lide,-78.91
+Asier,25.39
 Itziar,26.99
 
 Pagos mínimos para saldar deudas:
 Deudor,Acreedor,Cantidad (€)
-Lide,Iosu,26.19
-Lide,Asier,26.06
+Lide,Iosu,26.52
+Lide,Asier,25.39
 Lide,Itziar,26.99
 
 Fecha,Conductor,Pasajeros,Dinero Total,Dinero por Persona
@@ -131,3 +131,4 @@ Fecha,Conductor,Pasajeros,Dinero Total,Dinero por Persona
 2026-11-19,Iosu,"Lide|Asier|Itziar",12.34,3.08
 2026-11-24,Asier,"Iosu|Lide",8.32,2.77
 2026-11-26,Iosu,"Lide|Asier",4.13,1.38
+2026-12-01,Asier,"Iosu|Lide",1.00,0.33
