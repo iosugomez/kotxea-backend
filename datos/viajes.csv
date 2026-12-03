@@ -1,7 +1,7 @@
 Persona,Balance
-Lide,-0.555
-Iosu,-0.248
-Asier,0.365
+Iosu,-0.582
+Asier,0.032
+Lide,0.112
 Itziar,0.438
 
 Fecha,Conductor,Pasajeros,Número de Pasajeros,Valor del Viaje
@@ -180,3 +180,4 @@ Fecha,Conductor,Pasajeros,Número de Pasajeros,Valor del Viaje
 2026-11-26,Iosu,"Lide|Asier",2,1.00
 2026-12-01,Asier,"Iosu|Lide",2,1.00
 2026-12-01,Iosu,"Lide|Asier",2,0.00
+2026-12-03,Lide,"Iosu|Asier",2,1.00
