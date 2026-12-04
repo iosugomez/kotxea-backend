@@ -2074,5 +2074,16 @@
     "valorViaje": 1,
     "dinero": 0,
     "marcado": false
+  },
+  {
+    "id": 1796370811786,
+    "fecha": "2026-12-03",
+    "conductor": "Asier",
+    "pasajeros": [
+      "Iosu",
+      "Lide"
+    ],
+    "valorViaje": 0,
+    "dinero": 6.32
   }
 ]
