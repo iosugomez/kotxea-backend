@@ -1,0 +1,27 @@
+index.html
+  s_dae6d8de5937bd::t_23bef5e228f5cc 2415-2421
+  s_dae6d8de5937bd::t_36366261eb9081 2192-2198
+  s_dae6d8de5937bd::t_8a8c9915bd5583 2271
+  s_dae6d8de5937bd::t_4c2dada2fdf312 940-946
+  s_dae6d8de5937bd::t_8a0d2f7e2e5e80 508-540
+  s_dae6d8de5937bd::t_cda743403e88f1 1992
+  s_dae6d8de5937bd::t_3eb531fa84e6bd 955,960
+  s_dae6d8de5937bd::t_13beff9faa0d57 2093
+  s_dae6d8de5937bd::t_9d2999dc6f18cc 2076-2090
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "48c09648d1d9ff586635e8f801f3c50291df00a5",
+  "prompts": {},
+  "sessions": {
+    "s_dae6d8de5937bd": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9afb8e31ffeopFcnzpYSq8Z19",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "iosu.gomez <iosu.gomez@ikerlan.es>"
+    }
+  }
+}
