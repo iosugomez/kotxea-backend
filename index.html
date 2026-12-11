@@ -912,12 +912,12 @@
             </div>
 
             <div class="seccion">
-                <h2>💶 Gidari bakoitzak irabazitako dirua (€)</h2>
+                <h2>💶 Irabazitako dirua metatuta (€)</h2>
                 <div id="grafico-dinero"></div>
             </div>
 
             <div class="seccion">
-                <h2>🚗 Gidari bakoitzaren bidaiak</h2>
+                <h2>🚗 Bidaiak metatuta</h2>
                 <div id="grafico-viajes"></div>
             </div>
 
@@ -2132,6 +2132,12 @@
                     serieTotal.valores[posicion] += valor;
                 });
 
+                // Graficos acumulativos: cada punto suma todo lo anterior
+                [...series, serieTotal].forEach(serie => {
+                    let acumulado = 0;
+                    serie.valores = serie.valores.map(valor => (acumulado += valor));
+                });
+
                 const todas = [...series, serieTotal];
                 const visibles = todas.filter(s => !Estadisticas.ocultas[clave].has(s.nombre));
                 const maximo = Math.max(...visibles.flatMap(s => s.valores), 0);
@@ -2204,8 +2210,8 @@
                 }).join('');
 
                 const tituloGrafico = esDinero
-                    ? 'Gidari bakoitzak hilabetero irabazitako dirua'
-                    : 'Gidari bakoitzak hilabetero egindako bidaiak';
+                    ? 'Gidari bakoitzak metatutako dirua'
+                    : 'Gidari bakoitzak metatutako bidaiak';
 
                 contenedor.innerHTML = `
                     <div class="chart-leyenda">${leyenda}</div>
