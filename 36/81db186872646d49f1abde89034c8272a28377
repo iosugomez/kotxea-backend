@@ -1,0 +1,21 @@
+index.html
+  s_dae6d8de5937bd::t_4e45d909354536 2213-2214
+  s_dae6d8de5937bd::t_03b6432fe72ec8 915,920
+  s_dae6d8de5937bd::t_818481469fc2ed 2135-2140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3681db186872646d49f1abde89034c8272a28377",
+  "prompts": {},
+  "sessions": {
+    "s_dae6d8de5937bd": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9afb8e31ffeopFcnzpYSq8Z19",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "iosu.gomez <iosu.gomez@ikerlan.es>"
+    }
+  }
+}
