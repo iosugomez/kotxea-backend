@@ -2096,5 +2096,15 @@
     ],
     "valorViaje": 1,
     "dinero": 8.32
+  },
+  {
+    "id": 1796988402760,
+    "tipo": "liquidacion",
+    "subtipo": "parcial",
+    "fecha": "2026-12-11",
+    "de": "Lide",
+    "para": "Iosu",
+    "cantidad": 2,
+    "marcado": false
   }
 ]
