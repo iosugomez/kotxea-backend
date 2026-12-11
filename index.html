@@ -453,9 +453,191 @@
             margin-top: 5px;
         }
 
+        /* ===== ESTATISTIKAK ===== */
+        .stats-filtros {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            margin-bottom: 18px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f6f8ff 100%);
+            border-radius: 10px;
+            padding: 15px 17px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
+        }
+
+        .stat-card .stat-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #7a8394;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        .stat-card .stat-valor {
+            font-size: 25px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-top: 6px;
+            line-height: 1.1;
+        }
+
+        .stat-card .stat-sub {
+            font-size: 12px;
+            color: #8e95a5;
+            margin-top: 5px;
+        }
+
+        .chart-leyenda {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .leyenda-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4a5162;
+            padding: 5px 11px;
+            border-radius: 20px;
+            background: #f1f4fb;
+            border: 1px solid #e3e8f4;
+            cursor: pointer;
+            user-select: none;
+            transition: opacity 0.2s, background 0.2s;
+        }
+
+        .leyenda-item:hover {
+            background: #e7ecf9;
+        }
+
+        .leyenda-item.off {
+            opacity: 0.35;
+        }
+
+        .leyenda-color {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex: 0 0 auto;
+        }
+
+        .chart-wrap {
+            position: relative;
+        }
+
+        .chart-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            overflow: visible;
+        }
+
+        .chart-svg .punto-serie {
+            cursor: pointer;
+            transition: r 0.15s;
+        }
+
+        .chart-svg .punto-serie:hover {
+            r: 6;
+        }
+
+        .chart-tooltip {
+            position: absolute;
+            pointer-events: none;
+            background: rgba(33, 38, 50, 0.95);
+            color: #fff;
+            font-size: 12px;
+            line-height: 1.35;
+            padding: 7px 10px;
+            border-radius: 7px;
+            white-space: nowrap;
+            opacity: 0;
+            transform: translate(-50%, -130%);
+            transition: opacity 0.12s;
+            z-index: 5;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .chart-tooltip.visible {
+            opacity: 1;
+        }
+
+        .chart-tooltip .tt-serie {
+            font-weight: 700;
+        }
+
+        .chart-empty {
+            text-align: center;
+            color: #a0a7b5;
+            font-size: 14px;
+            padding: 30px 0;
+        }
+
+        .participacion-fila {
+            display: grid;
+            grid-template-columns: 70px 1fr auto;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 11px;
+            font-size: 13px;
+            color: #4a5162;
+        }
+
+        .participacion-nombre {
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .participacion-barra {
+            display: flex;
+            height: 16px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #eef1f7;
+        }
+
+        .participacion-barra span {
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .participacion-detalle {
+            font-size: 12px;
+            color: #7a8394;
+            white-space: nowrap;
+        }
+
         @media (max-width: 768px) {
             body {
                 padding: 10px;
+            }
+
+            .stat-card .stat-valor {
+                font-size: 21px;
+            }
+
+            .participacion-fila {
+                grid-template-columns: 60px 1fr;
+                row-gap: 3px;
+            }
+
+            .participacion-detalle {
+                grid-column: 2;
             }
 
             .checkboxes {
@@ -512,6 +694,7 @@
         <!-- TABS -->
         <div class="tabs">
             <button class="tab-btn active" data-tab="registro">🚗💵 Erregistroa</button>
+            <button class="tab-btn" data-tab="estadisticas">📊 Estatistikak</button>
             <button class="tab-btn" data-tab="configuracion">⚙️ Konfigurazioa</button>
         </div>
 
@@ -707,6 +890,40 @@
                     </div>
                 </div>
                 <div class="historial" id="historial-registro"></div>
+            </div>
+        </div>
+
+        <!-- TAB ESTATISTIKAK -->
+        <div id="estadisticas" class="tab-content">
+            <div class="seccion">
+                <h2>Laburpena</h2>
+                <div class="stats-filtros">
+                    <div class="grupo-form" style="min-width: 180px; margin-bottom: 0;">
+                        <label for="stats-anio-filtro">Urtea</label>
+                        <select id="stats-anio-filtro">
+                            <option value="">Urte guztiak</option>
+                        </select>
+                    </div>
+                    <p style="margin: 0 0 5px 0; font-size: 12px; color: #8e95a5; max-width: 460px;">
+                        Datuak gidariaren arabera biltzen dira: gidariak egindako bidaiak eta bidaia horiekin irabazitako dirua.
+                    </p>
+                </div>
+                <div class="stats-grid" id="stats-kpis"></div>
+            </div>
+
+            <div class="seccion">
+                <h2>💶 Gidari bakoitzak irabazitako dirua (€)</h2>
+                <div id="grafico-dinero"></div>
+            </div>
+
+            <div class="seccion">
+                <h2>🚗 Gidari bakoitzaren bidaiak</h2>
+                <div id="grafico-viajes"></div>
+            </div>
+
+            <div class="seccion">
+                <h2>👥 Partaidetza: gidari edo bidaiari</h2>
+                <div id="stats-participacion"></div>
             </div>
         </div>
 
@@ -1348,6 +1565,7 @@
                 SistemaRegistro.actualizarTablaSaldosDinero();
                 SistemaRegistro.actualizarTotalGenerado();
                 SistemaRegistro.actualizarHistorial();
+                Estadisticas.actualizar();
             },
 
             actualizarTablaSaldosViajes: () => {
@@ -1719,6 +1937,366 @@
             }
         };
 
+        // ===== ESTATISTIKAK =====
+        const MESES_CORTOS = ['urt', 'ots', 'mar', 'api', 'mai', 'eka', 'uzt', 'abu', 'ira', 'urr', 'aza', 'abe'];
+        const COLORES_PERSONA = {
+            Iosu: '#667eea',
+            Lide: '#e84393',
+            Asier: '#00b894',
+            Itziar: '#e17055'
+        };
+
+        const Estadisticas = {
+            anioFiltro: '',
+            ocultas: { dinero: new Set(), viajes: new Set() },
+
+            partesFecha: (fecha) => {
+                const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(fecha || ''));
+                if (!m) return null;
+                return { anio: Number(m[1]), mes: Number(m[2]) };
+            },
+
+            claveMes: (anio, mes) => `${anio}-${String(mes).padStart(2, '0')}`,
+
+            registrosValidos: () => Storage.getRegistros().filter(reg => {
+                return reg && typeof reg === 'object' && Estadisticas.partesFecha(reg.fecha);
+            }),
+
+            actualizarOpcionesAnio: () => {
+                const selector = document.getElementById('stats-anio-filtro');
+                if (!selector) return;
+
+                const anios = [...new Set(Estadisticas.registrosValidos()
+                    .map(reg => Estadisticas.partesFecha(reg.fecha).anio))].sort((a, b) => a - b);
+                const seleccionado = Estadisticas.anioFiltro;
+
+                selector.innerHTML = '<option value="">Urte guztiak</option>' +
+                    anios.map(anio => `<option value="${anio}">${anio}</option>`).join('');
+
+                if (seleccionado && anios.includes(Number(seleccionado))) {
+                    selector.value = seleccionado;
+                } else {
+                    Estadisticas.anioFiltro = '';
+                    selector.value = '';
+                }
+            },
+
+            mesesDelRango: (registros) => {
+                if (Estadisticas.anioFiltro) {
+                    const anio = Number(Estadisticas.anioFiltro);
+                    return Array.from({ length: 12 }, (_, i) => ({ anio, mes: i + 1 }));
+                }
+                if (registros.length === 0) return [];
+
+                const claves = registros.map(reg => {
+                    const partes = Estadisticas.partesFecha(reg.fecha);
+                    return partes.anio * 12 + (partes.mes - 1);
+                });
+                const minimo = Math.min(...claves);
+                const maximo = Math.max(...claves);
+                const meses = [];
+
+                for (let clave = minimo; clave <= maximo; clave++) {
+                    meses.push({ anio: Math.floor(clave / 12), mes: (clave % 12) + 1 });
+                }
+                return meses;
+            },
+
+            pasoBonito: (bruto, entero) => {
+                if (!isFinite(bruto) || bruto <= 0) return entero ? 1 : 0.5;
+
+                const exponente = Math.floor(Math.log10(bruto));
+                const base = Math.pow(10, exponente);
+                const normalizado = bruto / base;
+                const escalones = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+                const bonito = escalones.find(escalon => normalizado <= escalon) || 10;
+                let paso = bonito * base;
+
+                if (entero) paso = Math.max(1, Math.ceil(paso));
+                return paso;
+            },
+
+            formatearEje: (valor, esDinero) => {
+                if (esDinero) {
+                    const texto = Math.abs(valor % 1) < 0.001 ? String(Math.round(valor)) : valor.toFixed(1).replace('.', ',');
+                    return texto + ' €';
+                }
+                return String(Math.round(valor));
+            },
+
+            formatearValor: (valor, esDinero) => {
+                return esDinero ? `${valor.toFixed(2)} €` : `${valor} bidaia`;
+            },
+
+            // En pantallas estrechas se usa un lienzo SVG mas pequeno
+            // para que el texto del grafico no quede diminuto.
+            anchoGrafico: () => (window.innerWidth < 640 ? 460 : 720),
+
+            actualizar: () => {
+                Estadisticas.actualizarOpcionesAnio();
+
+                const todos = Estadisticas.registrosValidos();
+                const registros = Estadisticas.anioFiltro
+                    ? todos.filter(reg => Estadisticas.partesFecha(reg.fecha).anio === Number(Estadisticas.anioFiltro))
+                    : todos;
+                const viajes = registros.filter(reg => reg.tipo !== 'liquidacion');
+
+                Estadisticas.renderKpis(viajes);
+
+                const meses = Estadisticas.mesesDelRango(todos);
+                Estadisticas.renderGrafico('grafico-dinero', 'dinero', meses, viajes, true);
+                Estadisticas.renderGrafico('grafico-viajes', 'viajes', meses, viajes, false);
+                Estadisticas.renderParticipacion(viajes);
+            },
+
+            renderKpis: (viajes) => {
+                const contenedor = document.getElementById('stats-kpis');
+                if (!contenedor) return;
+
+                const totalViajes = viajes.length;
+                const totalDinero = viajes.reduce((suma, reg) => suma + (Number(reg.dinero) || 0), 0);
+                const totalPasajeros = viajes.reduce((suma, reg) => suma + (Array.isArray(reg.pasajeros) ? reg.pasajeros.length : 0), 0);
+                const mediaPasajeros = totalViajes ? totalPasajeros / totalViajes : 0;
+
+                const porGidari = {};
+                PARTICIPANTES.forEach(p => { porGidari[p] = 0; });
+                viajes.forEach(reg => {
+                    if (reg.conductor in porGidari) porGidari[reg.conductor]++;
+                });
+                const ranking = Object.entries(porGidari).sort((a, b) => b[1] - a[1]);
+                const [gidariTop, viajesTop] = ranking[0] || ['—', 0];
+
+                const tarjetas = [
+                    {
+                        etiqueta: 'Bidaiak guztira',
+                        valor: String(totalViajes),
+                        sub: 'erregistratutako bidaia',
+                        color: '#667eea'
+                    },
+                    {
+                        etiqueta: 'Sortutako dirua',
+                        valor: `${totalDinero.toFixed(2)} €`,
+                        sub: totalViajes ? `bataz beste ${(totalDinero / totalViajes).toFixed(2)} €/bidaia` : 'oraindik daturik ez',
+                        color: '#00b894'
+                    },
+                    {
+                        etiqueta: 'Batez besteko bidaiariak',
+                        valor: mediaPasajeros.toFixed(1),
+                        sub: 'bidaiari bidaia bakoitzeko',
+                        color: '#f39c12'
+                    },
+                    {
+                        etiqueta: 'Gidari aktiboena',
+                        valor: gidariTop,
+                        sub: `${viajesTop} bidaia`,
+                        color: '#e84393'
+                    }
+                ];
+
+                contenedor.innerHTML = tarjetas.map(tarjeta => `
+                    <div class="stat-card" style="border-left-color: ${tarjeta.color};">
+                        <div class="stat-label">${tarjeta.etiqueta}</div>
+                        <div class="stat-valor">${tarjeta.valor}</div>
+                        <div class="stat-sub">${tarjeta.sub}</div>
+                    </div>
+                `).join('');
+            },
+
+            renderGrafico: (contenedorId, clave, meses, viajes, esDinero) => {
+                const contenedor = document.getElementById(contenedorId);
+                if (!contenedor) return;
+
+                if (meses.length === 0 || viajes.length === 0) {
+                    contenedor.innerHTML = '<p class="chart-empty">Ez dago daturik estatistikak erakusteko.</p>';
+                    return;
+                }
+
+                // Series: una línea por persona + total discontinuo
+                const indice = new Map(meses.map((b, i) => [Estadisticas.claveMes(b.anio, b.mes), i]));
+                const series = PARTICIPANTES.map(persona => ({
+                    nombre: persona,
+                    color: COLORES_PERSONA[persona] || '#667eea',
+                    guiones: false,
+                    valores: meses.map(() => 0)
+                }));
+                const serieTotal = { nombre: 'Guztira', color: '#8e95a5', guiones: true, valores: meses.map(() => 0) };
+
+                viajes.forEach(reg => {
+                    const partes = Estadisticas.partesFecha(reg.fecha);
+                    const posicion = indice.get(Estadisticas.claveMes(partes.anio, partes.mes));
+                    if (posicion === undefined) return;
+
+                    const valor = esDinero ? (Number(reg.dinero) || 0) : 1;
+                    const serie = series.find(s => s.nombre === reg.conductor);
+                    if (serie) serie.valores[posicion] += valor;
+                    serieTotal.valores[posicion] += valor;
+                });
+
+                const todas = [...series, serieTotal];
+                const visibles = todas.filter(s => !Estadisticas.ocultas[clave].has(s.nombre));
+                const maximo = Math.max(...visibles.flatMap(s => s.valores), 0);
+
+                const anchoTotal = Estadisticas.anchoGrafico();
+                const altoTotal = 300;
+                const margen = anchoTotal < 600
+                    ? { izq: 38, der: 10, arr: 18, aba: 44 }
+                    : { izq: 52, der: 16, arr: 18, aba: 44 };
+                const ancho = anchoTotal - margen.izq - margen.der;
+                const alto = altoTotal - margen.arr - margen.aba;
+                const paso = Estadisticas.pasoBonito(maximo / 4, !esDinero);
+                const yMaximo = paso * 4;
+                const n = meses.length;
+                const x = i => n === 1 ? margen.izq + ancho / 2 : margen.izq + (i * ancho) / (n - 1);
+                const y = valor => margen.arr + alto - (valor / yMaximo) * alto;
+
+                // Rejilla y eje Y
+                let rejilla = '';
+                for (let i = 0; i <= 4; i++) {
+                    const valor = paso * i;
+                    const posY = y(valor);
+                    rejilla += `<line x1="${margen.izq}" y1="${posY}" x2="${margen.izq + ancho}" y2="${posY}" stroke="#eaeef6" stroke-width="1" />`;
+                    rejilla += `<text x="${margen.izq - 8}" y="${posY + 4}" text-anchor="end" font-size="10.5" fill="#98a0b0">${Estadisticas.formatearEje(valor, esDinero)}</text>`;
+                }
+
+                // Etiquetas del eje X
+                const cadaEtiqueta = Math.max(1, Math.ceil(n / 14));
+                let ejeX = '';
+                meses.forEach((bloque, i) => {
+                    const esEnero = bloque.mes === 1;
+                    // Mostrar siempre enero para marcar el cambio de año
+                    if (i % cadaEtiqueta !== 0 && !esEnero) return;
+                    ejeX += `<text x="${x(i)}" y="${margen.arr + alto + 20}" text-anchor="middle" font-size="11" fill="#7a8394">${MESES_CORTOS[bloque.mes - 1]}</text>`;
+                    if (esEnero || i === 0) {
+                        ejeX += `<text x="${x(i)}" y="${margen.arr + alto + 33}" text-anchor="middle" font-size="9.5" fill="#b3bac6">${bloque.anio}</text>`;
+                    }
+                });
+
+                // Líneas y puntos
+                const lineas = todas.map(serie => {
+                    if (Estadisticas.ocultas[clave].has(serie.nombre)) return '';
+
+                    const puntos = serie.valores.map((valor, i) => `${x(i).toFixed(1)},${y(valor).toFixed(1)}`).join(' ');
+                    const trazo = serie.guiones
+                        ? 'stroke-width="2" stroke-dasharray="7 5"'
+                        : 'stroke-width="2.4"';
+
+                    const polilinea = `<polyline points="${puntos}" fill="none" stroke="${serie.color}" ${trazo} stroke-linejoin="round" stroke-linecap="round" />`;
+
+                    const circulos = serie.valores.map((valor, i) => `
+                        <circle class="punto-serie"
+                            data-serie="${serie.nombre}"
+                            data-color="${serie.color}"
+                            data-mes="${MESES_CORTOS[meses[i].mes - 1]} ${meses[i].anio}"
+                            data-valor="${Estadisticas.formatearValor(valor, esDinero)}"
+                            cx="${x(i)}" cy="${y(valor)}" r="3.3" fill="#fff" stroke="${serie.color}" stroke-width="1.9" />
+                    `).join('');
+
+                    return polilinea + circulos;
+                }).join('');
+
+                // Leyenda interactiva
+                const leyenda = todas.map(serie => {
+                    const oculta = Estadisticas.ocultas[clave].has(serie.nombre);
+                    const marcador = serie.guiones
+                        ? `<span class="leyenda-color" style="width: 16px; height: 0; border-top: 2px dashed ${serie.color}; border-radius: 0;"></span>`
+                        : `<span class="leyenda-color" style="background: ${serie.color};"></span>`;
+                    return `<span class="leyenda-item ${oculta ? 'off' : ''}" data-serie="${serie.nombre}">${marcador}${serie.nombre}</span>`;
+                }).join('');
+
+                const tituloGrafico = esDinero
+                    ? 'Gidari bakoitzak hilabetero irabazitako dirua'
+                    : 'Gidari bakoitzak hilabetero egindako bidaiak';
+
+                contenedor.innerHTML = `
+                    <div class="chart-leyenda">${leyenda}</div>
+                    <div class="chart-wrap">
+                        <svg class="chart-svg" viewBox="0 0 ${anchoTotal} ${altoTotal}" role="img" aria-label="${tituloGrafico}">
+                            ${rejilla}
+                            ${ejeX}
+                            ${lineas}
+                        </svg>
+                        <div class="chart-tooltip"></div>
+                    </div>
+                `;
+
+                const wrap = contenedor.querySelector('.chart-wrap');
+                const tooltip = contenedor.querySelector('.chart-tooltip');
+
+                contenedor.querySelectorAll('.leyenda-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const nombre = item.dataset.serie;
+                        const ocultas = Estadisticas.ocultas[clave];
+                        if (ocultas.has(nombre)) ocultas.delete(nombre);
+                        else ocultas.add(nombre);
+                        Estadisticas.actualizar();
+                    });
+                });
+
+                const mostrarTooltip = (circulo) => {
+                    const rect = wrap.getBoundingClientRect();
+                    const escala = rect.width / anchoTotal;
+                    tooltip.innerHTML = `
+                        <div class="tt-serie" style="color: ${circulo.dataset.color};">${circulo.dataset.serie}</div>
+                        <div>${circulo.dataset.mes}: ${circulo.dataset.valor}</div>
+                    `;
+                    tooltip.style.left = `${Number(circulo.getAttribute('cx')) * escala}px`;
+                    tooltip.style.top = `${Number(circulo.getAttribute('cy')) * escala}px`;
+                    tooltip.classList.add('visible');
+                };
+
+                contenedor.querySelectorAll('.punto-serie').forEach(circulo => {
+                    circulo.addEventListener('pointerenter', () => mostrarTooltip(circulo));
+                    circulo.addEventListener('pointerdown', () => mostrarTooltip(circulo));
+                    circulo.addEventListener('pointerleave', () => tooltip.classList.remove('visible'));
+                });
+            },
+
+            renderParticipacion: (viajes) => {
+                const contenedor = document.getElementById('stats-participacion');
+                if (!contenedor) return;
+
+                if (viajes.length === 0) {
+                    contenedor.innerHTML = '<p class="chart-empty">Ez dago daturik estatistikak erakusteko.</p>';
+                    return;
+                }
+
+                const datos = PARTICIPANTES.map(persona => ({
+                    nombre: persona,
+                    color: COLORES_PERSONA[persona] || '#667eea',
+                    gidari: 0,
+                    bidaiari: 0
+                }));
+
+                viajes.forEach(reg => {
+                    const gidari = datos.find(d => d.nombre === reg.conductor);
+                    if (gidari) gidari.gidari++;
+                    (Array.isArray(reg.pasajeros) ? reg.pasajeros : []).forEach(pasajero => {
+                        const fila = datos.find(d => d.nombre === pasajero);
+                        if (fila) fila.bidaiari++;
+                    });
+                });
+
+                const maximo = Math.max(...datos.map(d => d.gidari + d.bidaiari), 1);
+
+                contenedor.innerHTML = datos
+                    .sort((a, b) => (b.gidari + b.bidaiari) - (a.gidari + a.bidaiari))
+                    .map(d => `
+                        <div class="participacion-fila">
+                            <span class="participacion-nombre">${d.nombre}</span>
+                            <div class="participacion-barra" title="${d.nombre}: ${d.gidari} gidari, ${d.bidaiari} bidaiari">
+                                <span style="width: ${(d.gidari / maximo) * 100}%; background: ${d.color};"></span>
+                                <span style="width: ${(d.bidaiari / maximo) * 100}%; background: ${d.color}55;"></span>
+                            </div>
+                            <span class="participacion-detalle"><strong>${d.gidari}</strong> gidari · <strong>${d.bidaiari}</strong> bidaiari</span>
+                        </div>
+                    `).join('') + `
+                        <p style="margin: 14px 0 0 0; font-size: 12px; color: #8e95a5;">
+                            Kolore bizia = gidari gisa egindako bideak · kolore argia = bidaiari gisa egindakoak.
+                        </p>
+                    `;
+            }
+        };
+
         // ===== EVENT LISTENERS =====
         document.addEventListener('DOMContentLoaded', () => {
                                     // Pedir token si no está guardado
@@ -1761,6 +2339,28 @@
             });
             document.getElementById('historial-remuneracion-filtro').addEventListener('change', (event) => {
                 SistemaRegistro.cambiarFiltroHistorialRemuneracion(event.target.value);
+            });
+            // Estadistikak: urte iragazkia
+            const statsAnioFiltro = document.getElementById('stats-anio-filtro');
+            if (statsAnioFiltro) {
+                statsAnioFiltro.addEventListener('change', (event) => {
+                    Estadisticas.anioFiltro = event.target.value;
+                    Estadisticas.actualizar();
+                });
+            }
+
+            // Estadistikak: re-render de los graficos si cambia el ancho de pantalla
+            let ultimoAnchoGrafico = Estadisticas.anchoGrafico();
+            let temporizadorResize = null;
+            window.addEventListener('resize', () => {
+                clearTimeout(temporizadorResize);
+                temporizadorResize = setTimeout(() => {
+                    const anchoActual = Estadisticas.anchoGrafico();
+                    if (anchoActual !== ultimoAnchoGrafico) {
+                        ultimoAnchoGrafico = anchoActual;
+                        Estadisticas.actualizar();
+                    }
+                }, 300);
             });
             // Botones Liquidación
             document.getElementById('btn-liquidacion-total').addEventListener('click', registrarLiquidazioOsoa);
