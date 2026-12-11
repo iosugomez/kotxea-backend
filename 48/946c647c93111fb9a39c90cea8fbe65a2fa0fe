@@ -1,0 +1,19 @@
+index.html
+  s_dae6d8de5937bd::t_1269685a553925 2079
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "48946c647c93111fb9a39c90cea8fbe65a2fa0fe",
+  "prompts": {},
+  "sessions": {
+    "s_dae6d8de5937bd": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9afb8e31ffeopFcnzpYSq8Z19",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "iosu.gomez <iosu.gomez@ikerlan.es>"
+    }
+  }
+}
