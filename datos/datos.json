@@ -2106,5 +2106,15 @@
     "para": "Iosu",
     "cantidad": 1,
     "marcado": false
+  },
+  {
+    "id": 1796988493879,
+    "tipo": "liquidacion",
+    "subtipo": "parcial",
+    "fecha": "2026-12-11",
+    "de": "Lide",
+    "para": "Asier",
+    "cantidad": 1,
+    "marcado": false
   }
 ]
