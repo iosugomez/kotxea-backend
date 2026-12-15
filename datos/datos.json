@@ -2116,5 +2116,17 @@
     "para": "Asier",
     "cantidad": 1,
     "marcado": false
+  },
+  {
+    "id": 1797319291980,
+    "fecha": "2026-12-15",
+    "conductor": "Lide",
+    "pasajeros": [
+      "Iosu",
+      "Asier"
+    ],
+    "valorViaje": 1,
+    "dinero": 0,
+    "marcado": false
   }
 ]
