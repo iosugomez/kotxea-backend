@@ -2139,5 +2139,15 @@
     ],
     "valorViaje": 0,
     "dinero": 8.32
+  },
+  {
+    "id": 1797405606916,
+    "tipo": "liquidacion",
+    "subtipo": "parcial",
+    "fecha": "2026-12-16",
+    "de": "Lide",
+    "para": "Itziar",
+    "cantidad": 29.76,
+    "marcado": false
   }
 ]
