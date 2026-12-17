@@ -2149,5 +2149,15 @@
     "para": "Itziar",
     "cantidad": 29.76,
     "marcado": false
+  },
+  {
+    "id": 1797492833377,
+    "fecha": "2026-12-17",
+    "conductor": "Iosu",
+    "pasajeros": [
+      "Lide"
+    ],
+    "valorViaje": 1,
+    "dinero": 4.16
   }
 ]
