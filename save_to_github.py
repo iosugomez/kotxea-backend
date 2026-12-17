@@ -12,8 +12,40 @@ GITHUB_TOKEN = os.environ.get('GITHUB_TOKEN')
 USR_TOKEN = os.environ.get('USR_TOKEN')
 REPO_NAME = 'iosugomez/kotxea-backend'
 DATA_PATH = 'datos/datos.json'
+CONFIG_PATH = 'datos/config.json'
 CSV_VIAJES_PATH = 'datos/viajes.csv'
 CSV_DINERO_PATH = 'datos/dinero.csv'
+BASE_BALANCES = {'Iosu': -0.14, 'Asier': 0.34, 'Itziar': -0.27, 'Lide': 0.07}
+PARTICIPANTES_POR_DEFECTO = [
+    {'nombre': 'Iosu', 'activo': True, 'color': '#667eea'},
+    {'nombre': 'Lide', 'activo': True, 'color': '#e84393'},
+    {'nombre': 'Asier', 'activo': True, 'color': '#00b894'},
+    {'nombre': 'Itziar', 'activo': True, 'color': '#e17055'},
+]
+
+def config_por_defecto():
+    return {'participantes': [dict(p) for p in PARTICIPANTES_POR_DEFECTO]}
+
+def validar_config(config):
+    if not isinstance(config, dict) or not isinstance(config.get('participantes'), list):
+        return False
+    vistos = set()
+    for p in config['participantes']:
+        if not isinstance(p, dict):
+            return False
+        nombre = p.get('nombre')
+        if not isinstance(nombre, str) or not nombre.strip() or nombre != nombre.strip():
+            return False
+        clave = nombre.lower()
+        if clave in vistos:
+            return False
+        vistos.add(clave)
+        if 'activo' in p and not isinstance(p['activo'], bool):
+            return False
+        color = p.get('color')
+        if color is not None and (not isinstance(color, str) or not color):
+            return False
+    return bool(vistos)
 
 app = Flask(__name__)
 CORS(app)
@@ -28,13 +60,19 @@ def get_github_repo():
 
 def generar_csv_viajes(registros):
     # Calcula saldos y genera CSV de viajes (ignora liquidaciones)
-    participantes = ['Iosu', 'Lide', 'Asier', 'Itziar']
     # Valores iniciales base (de meses anteriores)
-    base = {'Iosu': -0.14, 'Asier': 0.34, 'Itziar': -0.27, 'Lide': 0.07}
-    saldos = {p: base.get(p, 0) for p in participantes}
+    saldos = dict(BASE_BALANCES)
+
+    def asegurar(nombre):
+        if isinstance(nombre, str) and nombre and nombre not in saldos:
+            saldos[nombre] = 0
+
     for reg in registros:
         if reg.get('tipo') == 'liquidacion':
             continue
+        asegurar(reg.get('conductor'))
+        for p in reg.get('pasajeros', []):
+            asegurar(p)
         valor_viaje = reg.get('valorViaje', 1)
         total = len(reg['pasajeros']) + 1
         c = valor_viaje / total
@@ -53,19 +91,30 @@ def generar_csv_viajes(registros):
     return csv
 
 def generar_csv_dinero(registros):
-    participantes = ['Iosu', 'Lide', 'Asier', 'Itziar']
-    saldos = {p: 0 for p in participantes}
+    saldos = {p['nombre']: 0 for p in PARTICIPANTES_POR_DEFECTO}
+
+    def asegurar(nombre):
+        if isinstance(nombre, str) and nombre and nombre not in saldos:
+            saldos[nombre] = 0
+
     for reg in registros:
         if reg.get('tipo') == 'liquidacion':
             if reg.get('subtipo') == 'total':
                 for p, v in reg.get('ajustes', {}).items():
-                    if p in saldos:
-                        saldos[p] += v
+                    asegurar(p)
+                    saldos[p] += v
             elif reg.get('subtipo') == 'parcial':
                 de, para, cantidad = reg.get('de'), reg.get('para'), reg.get('cantidad', 0)
-                if de in saldos: saldos[de] += cantidad
-                if para in saldos: saldos[para] -= cantidad
+                asegurar(de)
+                if de:
+                    saldos[de] += cantidad
+                asegurar(para)
+                if para:
+                    saldos[para] -= cantidad
             continue
+        asegurar(reg.get('conductor'))
+        for p in reg.get('pasajeros', []):
+            asegurar(p)
         total = len(reg['pasajeros']) + 1
         if reg['dinero'] > 0 and len(reg['pasajeros']) > 0:
             deuda = reg['dinero'] / total
@@ -193,6 +242,36 @@ def get_datos():
         return Response(content, mimetype='application/json')
     return jsonify([])
 
+@app.route('/config', methods=['GET'])
+def get_config():
+    repo = get_github_repo()
+    content = get_file_content(repo, CONFIG_PATH)
+    if content:
+        try:
+            return jsonify(json.loads(content))
+        except Exception:
+            pass
+    return jsonify(config_por_defecto())
+
+@app.route('/config', methods=['POST'])
+def save_config():
+    req = request.json
+    if not req or 'config' not in req or 'token' not in req:
+        return jsonify({'error': 'No data or token provided'}), 400
+    if req['token'] != USR_TOKEN:
+        return jsonify({'error': 'Authentication failed'}), 401
+    config = req['config']
+    if not validar_config(config):
+        return jsonify({'error': 'Invalid config'}), 400
+    with sync_lock:
+        repo = get_github_repo()
+        try:
+            content_str = json.dumps(config, indent=2, ensure_ascii=False)
+            save_file(repo, CONFIG_PATH, content_str, f"Update config.json {datetime.now().isoformat()}")
+            return jsonify({'status': 'ok', 'config': config})
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
 @app.route('/csv/viajes', methods=['GET'])
 def get_csv_viajes():
     repo = get_github_repo()
@@ -216,15 +295,22 @@ def pagos_minimos():
     if not data or not isinstance(data, list):
         return jsonify({'error': 'No data provided'}), 400
     
-    participantes = ['Iosu', 'Lide', 'Asier', 'Itziar']
-    saldos = {p: 0 for p in participantes}
-    
+    saldos = {p['nombre']: 0 for p in PARTICIPANTES_POR_DEFECTO}
+
+    def asegurar(nombre):
+        if isinstance(nombre, str) and nombre and nombre not in saldos:
+            saldos[nombre] = 0
+
     for reg in data:
-        total = len(reg.get('pasajeros', [])) + 1
-        if reg.get('dinero', 0) > 0 and len(reg.get('pasajeros', [])) > 0:
+        pasajeros = reg.get('pasajeros', [])
+        total = len(pasajeros) + 1
+        asegurar(reg.get('conductor'))
+        for p in pasajeros:
+            asegurar(p)
+        if reg.get('dinero', 0) > 0 and len(pasajeros) > 0:
             deuda = reg['dinero'] / total
-            saldos[reg['conductor']] -= deuda * len(reg['pasajeros'])
-            for p in reg['pasajeros']:
+            saldos[reg['conductor']] -= deuda * len(pasajeros)
+            for p in pasajeros:
                 saldos[p] += deuda
     
     pagos = calcular_pagos_minimos(saldos)

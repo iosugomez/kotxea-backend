@@ -720,7 +720,7 @@
         <header>
             <h1>🚗 Kotxea Gipuzkoan barrena</h1>
             <div class="participantes-info">
-                Parte-hartzaileak: <strong>Iosu, Lide, Asier, Itziar</strong>
+                Parte-hartzaileak: <strong id="participantes-cabecera"></strong>
             </div>
         </header>
 
@@ -745,10 +745,6 @@
                         <label for="conductor-viaje">Gidaria</label>
                         <select id="conductor-viaje">
                             <option value="">-- Hautatu --</option>
-                            <option value="Iosu">Iosu</option>
-                            <option value="Lide">Lide</option>
-                            <option value="Asier">Asier</option>
-                            <option value="Itziar">Itziar</option>
                         </select>
                     </div>
                     <div class="grupo-form">
@@ -852,20 +848,12 @@
                                         <label for="liq-de">Nork ordaindu du</label>
                                         <select id="liq-de">
                                             <option value="">-- Hautatu --</option>
-                                            <option value="Iosu">Iosu</option>
-                                            <option value="Lide">Lide</option>
-                                            <option value="Asier">Asier</option>
-                                            <option value="Itziar">Itziar</option>
                                         </select>
                                     </div>
                                     <div class="grupo-form">
                                         <label for="liq-para">Nori ordaindu zaio</label>
                                         <select id="liq-para">
                                             <option value="">-- Hautatu --</option>
-                                            <option value="Iosu">Iosu</option>
-                                            <option value="Lide">Lide</option>
-                                            <option value="Asier">Asier</option>
-                                            <option value="Itziar">Itziar</option>
                                         </select>
                                     </div>
                                 </div>
@@ -906,10 +894,6 @@
                             <label for="historial-gidari-filtro">Gidaria</label>
                             <select id="historial-gidari-filtro">
                                 <option value="">Guztiak</option>
-                                <option value="Iosu">Iosu</option>
-                                <option value="Lide">Lide</option>
-                                <option value="Asier">Asier</option>
-                                <option value="Itziar">Itziar</option>
                             </select>
                         </div>
                         <div class="grupo-form" style="min-width: 200px; margin-bottom: 0;">
@@ -1128,6 +1112,22 @@
                     </div>
                 </div>
 
+                <div style="margin-bottom: 20px;">
+                    <h3 style="color: #333; margin-bottom: 10px;">👥 Parte-hartzaileak</h3>
+                    <p style="font-size: 13px; color: #666; margin-bottom: 10px;">
+                        Gehitu edo kendu parte-hartzaileak. Kendutakoek historiala eta saldoak mantentzen dituzte.
+                    </p>
+                    <div id="config-participantes-lista"></div>
+                    <div class="grupo-form" style="max-width: 360px; margin-top: 12px;">
+                        <label for="nuevo-participante-nombre">Parte-hartzaile berria</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="nuevo-participante-nombre" placeholder="Izena" maxlength="40">
+                            <button class="btn-primario" id="btn-anadir-participante" type="button" style="white-space: nowrap;">➕ Gehitu</button>
+                        </div>
+                    </div>
+                    <div id="alerta-participantes" role="alert" aria-live="polite"></div>
+                </div>
+
                 <div style="margin-bottom: 20px; padding: 15px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 5px;">
                     <h3 style="color: #856404; margin-bottom: 10px;">⚠️ Arrisku Gunea</h3>
                     <p style="color: #856404; font-size: 14px; margin-bottom: 15px;">
@@ -1155,19 +1155,33 @@
                         const API_BASE = '/api';
 
                         // ===== RESTAURAR DESDE LA NUBE =====
-                        function restaurarDesdeNube() {
-                            fetch(`${API_BASE}/datos`)
-                                .then(res => res.json())
-                                .then(datos => {
-                                    if (Array.isArray(datos)) {
-                                        Storage.setRegistros(datos);
-                                        SistemaRegistro.actualizarVistas();
-                                        alert('Datuak hodeitik berreskuratu dira');
-                                    } else {
-                                        alert('Hodeian ez dago daturik');
-                                    }
-                                })
-                                .catch(() => alert('Errorea hodeitik irakurtzean'));
+                        async function restaurarDesdeNube() {
+                            try {
+                                const [resDatos, resConfig] = await Promise.all([
+                                    fetch(`${API_BASE}/datos`),
+                                    fetch(`${API_BASE}/config`).catch(() => null)
+                                ]);
+                                const datos = await resDatos.json();
+                                if (resConfig && resConfig.ok) {
+                                    try {
+                                        const config = await resConfig.json();
+                                        if (config && Array.isArray(config.participantes)) {
+                                            CONFIG_PARTICIPANTES = normalizarConfigParticipantes(config);
+                                            guardarConfigLocal();
+                                        }
+                                    } catch {}
+                                }
+                                if (Array.isArray(datos)) {
+                                    Storage.setRegistros(datos);
+                                    renderizarParticipantes();
+                                    SistemaRegistro.actualizarVistas();
+                                    alert('Datuak hodeitik berreskuratu dira');
+                                } else {
+                                    alert('Hodeian ez dago daturik');
+                                }
+                            } catch (e) {
+                                alert('Errorea hodeitik irakurtzean');
+                            }
                         }
                 // ===== TOKEN DE AUTENTICACIÓN =====
                 const USR_TOKEN_KEY = 'usr_token';
@@ -1324,7 +1338,9 @@
                     const hoy = new Date().toISOString().split('T')[0];
                     // ajustes = kontrakoa saldoen (zerora eramateko)
                     const ajustes = {};
-                    PARTICIPANTES.forEach(p => { ajustes[p] = -(saldos[p] || 0); });
+                    Object.keys(saldos).forEach(p => {
+                        if (Math.abs(Math.round(saldos[p] * 100)) > 0) ajustes[p] = -(saldos[p] || 0);
+                    });
                     const registro = { id: Date.now(), tipo: 'liquidacion', subtipo: 'total', fecha: hoy, ajustes };
                     const registros = Storage.getRegistros();
                     registros.push(registro);
@@ -1354,9 +1370,7 @@
                     sincronizarNube('add', { registro });
                 }
 
-        // ===== CONFIGURACIÓN INICIAL =====
-        const PARTICIPANTES = ['Iosu', 'Lide', 'Asier', 'Itziar'];
-
+        // ===== PARTICIPANTES =====
         function normalizarMarcadoHistorico(registros) {
             if (!Array.isArray(registros)) return [];
 
@@ -1383,16 +1397,318 @@
             limpiarTodo: () => { localStorage.removeItem('registros'); }
         };
 
+        // ===== CONFIGURACIÓN DE PARTICIPANTES =====
+        const CONFIG_PARTICIPANTES_KEY = 'configParticipantes';
+        const PALETA_COLORES = [
+            '#0984e3', '#d63031', '#6c5ce7', '#00cec9', '#fdcb6e', '#636e72',
+            '#e84393', '#00b894', '#e17055', '#667eea', '#fd79a8', '#a29bfe'
+        ];
+        const PARTICIPANTES_POR_DEFECTO = [
+            { nombre: 'Iosu', activo: true, color: '#667eea' },
+            { nombre: 'Lide', activo: true, color: '#e84393' },
+            { nombre: 'Asier', activo: true, color: '#00b894' },
+            { nombre: 'Itziar', activo: true, color: '#e17055' }
+        ];
+        const NOMBRES_RESERVADOS = new Set(['__proto__', 'constructor', 'prototype']);
+
+        function escaparHtml(texto) {
+            return String(texto ?? '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function colorValido(color) {
+            return typeof color === 'string' && (
+                /^#[0-9a-fA-F]{3,8}$/.test(color) ||
+                /^hsl\(\d+(?:\.\d+)?,\s*\d+%,\s*\d+%\)$/.test(color)
+            );
+        }
+
+        function colorParaNuevo(lista) {
+            const usados = new Set(lista.map(p => p.color));
+            const libre = PALETA_COLORES.find(c => !usados.has(c));
+            if (libre) return libre;
+            return `hsl(${(lista.length * 137) % 360}, 65%, 45%)`;
+        }
+
+        function normalizarConfigParticipantes(config) {
+            const fuente = Array.isArray(config?.participantes) ? config.participantes : PARTICIPANTES_POR_DEFECTO;
+            const vistos = new Set();
+            const resultado = [];
+            fuente.forEach(item => {
+                const bruto = typeof item === 'string' ? item : (item && typeof item === 'object' ? item.nombre : '');
+                const nombre = String(bruto ?? '').trim();
+                if (!nombre || vistos.has(nombre.toLowerCase()) || NOMBRES_RESERVADOS.has(nombre)) return;
+                vistos.add(nombre.toLowerCase());
+                const objeto = item && typeof item === 'object' ? item : {};
+                resultado.push({
+                    nombre,
+                    activo: objeto.activo !== false,
+                    color: colorValido(objeto.color) ? objeto.color : colorParaNuevo(resultado)
+                });
+            });
+            if (resultado.length === 0) {
+                return PARTICIPANTES_POR_DEFECTO.map(p => ({ ...p }));
+            }
+            return resultado;
+        }
+
+        function leerConfigLocal() {
+            try {
+                return JSON.parse(localStorage.getItem(CONFIG_PARTICIPANTES_KEY) || 'null');
+            } catch {
+                return null;
+            }
+        }
+
+        let CONFIG_PARTICIPANTES = normalizarConfigParticipantes(leerConfigLocal());
+
+        function guardarConfigLocal() {
+            localStorage.setItem(CONFIG_PARTICIPANTES_KEY, JSON.stringify(CONFIG_PARTICIPANTES));
+        }
+
+        function participantesActivos() {
+            return CONFIG_PARTICIPANTES.filter(p => p.activo);
+        }
+
+        function nombresParticipantes() {
+            return CONFIG_PARTICIPANTES.map(p => p.nombre);
+        }
+
+        function esParticipanteActivo(nombre) {
+            const p = CONFIG_PARTICIPANTES.find(x => x.nombre === nombre);
+            return Boolean(p && p.activo);
+        }
+
+        function etiquetaParticipante(nombre) {
+            return esParticipanteActivo(nombre) ? nombre : `${nombre} (inaktibo)`;
+        }
+
+        function colorPersona(nombre) {
+            const p = CONFIG_PARTICIPANTES.find(x => x.nombre === nombre);
+            if (p) return p.color;
+            const indice = Math.abs([...String(nombre)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) | 0, 7)) % PALETA_COLORES.length;
+            return PALETA_COLORES[indice];
+        }
+
+        function nombresEnRegistros(registros) {
+            const nombres = new Set();
+            (registros || []).forEach(reg => {
+                if (!reg || typeof reg !== 'object') return;
+                [reg.conductor, reg.de, reg.para].forEach(p => { if (typeof p === 'string' && p) nombres.add(p); });
+                (Array.isArray(reg.pasajeros) ? reg.pasajeros : []).forEach(p => { if (typeof p === 'string' && p) nombres.add(p); });
+                Object.keys(reg.ajustes || {}).forEach(p => { if (p) nombres.add(p); });
+            });
+            return nombres;
+        }
+
+        function asegurarSaldo(saldos, nombre) {
+            if (typeof nombre === 'string' && nombre && !Object.prototype.hasOwnProperty.call(saldos, nombre)) {
+                saldos[nombre] = 0;
+            }
+        }
+
+        function apareceEnRegistros(nombre) {
+            return nombresEnRegistros(Storage.getRegistros()).has(nombre);
+        }
+
+        function puedeBorrarParticipante(nombre) {
+            if (apareceEnRegistros(nombre)) return false;
+            const saldosViajes = SistemaRegistro.calcularSaldosViajes();
+            const saldosDinero = SistemaRegistro.calcularSaldosDinero();
+            return Math.round((saldosViajes[nombre] || 0) * 100) === 0
+                && Math.round((saldosDinero[nombre] || 0) * 100) === 0;
+        }
+
+        function rellenarSelect(select, nombres, textoVacio) {
+            if (!select) return;
+            const valorPrevio = select.value;
+            select.innerHTML = '';
+            if (textoVacio !== null) {
+                const vacia = document.createElement('option');
+                vacia.value = '';
+                vacia.textContent = textoVacio;
+                select.appendChild(vacia);
+            }
+            nombres.forEach(nombre => {
+                const opcion = document.createElement('option');
+                opcion.value = nombre;
+                opcion.textContent = etiquetaParticipante(nombre);
+                select.appendChild(opcion);
+            });
+            if (valorPrevio && Array.from(select.options).some(o => o.value === valorPrevio)) {
+                select.value = valorPrevio;
+            } else {
+                select.value = '';
+            }
+        }
+
+        function aplicarConfigParticipantes(config, opciones = {}) {
+            CONFIG_PARTICIPANTES = normalizarConfigParticipantes(config);
+            guardarConfigLocal();
+            renderizarParticipantes();
+            if (opciones.actualizarVistas !== false) SistemaRegistro.actualizarVistas();
+            if (opciones.sincronizar !== false) {
+                sincronizarNube('config', { config: { participantes: CONFIG_PARTICIPANTES } });
+            }
+        }
+
+        function mostrarAlertaParticipantes(mensaje, tipo) {
+            const div = document.getElementById('alerta-participantes');
+            if (!div) return;
+            const clase = tipo === 'exito' ? 'alerta-exito' : 'alerta-error';
+            div.innerHTML = `<div class="alerta ${clase}">${escaparHtml(mensaje)}</div>`;
+            setTimeout(() => { div.innerHTML = ''; }, 3000);
+        }
+
+        function anadirParticipante() {
+            const input = document.getElementById('nuevo-participante-nombre');
+            if (!input) return;
+            const limpio = input.value.trim().replace(/\s+/g, ' ');
+            if (!limpio) {
+                mostrarAlertaParticipantes('Sartu izen bat.', 'error');
+                return;
+            }
+            if (NOMBRES_RESERVADOS.has(limpio) || CONFIG_PARTICIPANTES.some(p => p.nombre.toLowerCase() === limpio.toLowerCase())) {
+                mostrarAlertaParticipantes(`"${limpio}" jada parte-hartzailea da.`, 'error');
+                return;
+            }
+            const nuevo = { nombre: limpio, activo: true, color: colorParaNuevo(CONFIG_PARTICIPANTES) };
+            aplicarConfigParticipantes({ participantes: [...CONFIG_PARTICIPANTES, nuevo] });
+            input.value = '';
+            mostrarAlertaParticipantes(`"${limpio}" gehituta.`, 'exito');
+        }
+
+        function reactivarParticipante(nombre) {
+            aplicarConfigParticipantes({
+                participantes: CONFIG_PARTICIPANTES.map(p => p.nombre === nombre ? { ...p, activo: true } : p)
+            });
+            mostrarAlertaParticipantes(`"${nombre}" berriro aktibatuta.`, 'exito');
+        }
+
+        function borrarParticipante(nombre) {
+            Modal.mostrar('Parte-hartzailea ezabatu', `"${nombre}" ez da inongo erregistrotan ageri. Zerrendatik ezabatu nahi duzu?`, () => {
+                aplicarConfigParticipantes({ participantes: CONFIG_PARTICIPANTES.filter(p => p.nombre !== nombre) });
+                mostrarAlertaParticipantes(`"${nombre}" zerrendatik ezabatu da.`, 'exito');
+            });
+        }
+
+        function quitarParticipante(nombre) {
+            if (!esParticipanteActivo(nombre)) return;
+            if (!apareceEnRegistros(nombre)) {
+                if (puedeBorrarParticipante(nombre)) {
+                    Modal.mostrar('Parte-hartzailea kendu', `"${nombre}" ez du erregistrorik. Zerrendatik ezabatu nahi duzu?`, () => {
+                        aplicarConfigParticipantes({ participantes: CONFIG_PARTICIPANTES.filter(p => p.nombre !== nombre) });
+                        mostrarAlertaParticipantes(`"${nombre}" zerrendatik ezabatu da.`, 'exito');
+                    });
+                    return;
+                }
+            }
+            const saldosViajes = SistemaRegistro.calcularSaldosViajes();
+            const saldosDinero = SistemaRegistro.calcularSaldosDinero();
+            const saldoViajes = Number(saldosViajes[nombre] || 0);
+            const saldoDinero = Number(saldosDinero[nombre] || 0);
+            const avisos = [];
+            if (Math.abs(Math.round(saldoViajes * 100)) > 0) avisos.push(`bidaien saldoa ${saldoViajes.toFixed(2)}`);
+            if (Math.abs(Math.round(saldoDinero * 100)) > 0) avisos.push(`diru-saldoa ${saldoDinero.toFixed(2)} €`);
+            let mensaje = `"${nombre}" parte-hartzaile aktiboen zerrendatik kenduko da. Bere historiala eta saldoak mantenduko dira.`;
+            if (avisos.length) mensaje += ` Kontuz: oraindik ${avisos.join(' eta ')} du.`;
+            if (participantesActivos().length <= 2) mensaje += ' Kontuz: 2 parte-hartzaile baino gutxiago geratuko dira.';
+            Modal.mostrar('Parte-hartzailea kendu', mensaje, () => {
+                aplicarConfigParticipantes({
+                    participantes: CONFIG_PARTICIPANTES.map(p => p.nombre === nombre ? { ...p, activo: false } : p)
+                });
+                mostrarAlertaParticipantes(`"${nombre}" inaktibatuta.`, 'exito');
+            });
+        }
+
+        function renderizarListaParticipantes() {
+            const cont = document.getElementById('config-participantes-lista');
+            if (!cont) return;
+            cont.innerHTML = '';
+            CONFIG_PARTICIPANTES.forEach(p => {
+                const fila = document.createElement('div');
+                fila.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 8px; background: #f7f9fc; border: 1px solid #e4e9f2; border-radius: 6px;';
+                const info = document.createElement('span');
+                info.innerHTML = `<span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${p.color}; margin-right:8px;"></span><strong>${escaparHtml(p.nombre)}</strong> <span style="font-size:12px; color:${p.activo ? '#27ae60' : '#95a5a6'};">(${p.activo ? 'aktibo' : 'inaktibo'})</span>`;
+                fila.appendChild(info);
+
+                const botones = document.createElement('div');
+                botones.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap;';
+                if (p.activo) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn-peligro';
+                    btn.style.cssText = 'padding: 8px 12px; font-size: 12px;';
+                    btn.textContent = '🚫 Kendu';
+                    btn.addEventListener('click', () => quitarParticipante(p.nombre));
+                    botones.appendChild(btn);
+                } else {
+                    const btnReactivar = document.createElement('button');
+                    btnReactivar.type = 'button';
+                    btnReactivar.className = 'btn-exito';
+                    btnReactivar.style.cssText = 'padding: 8px 12px; font-size: 12px;';
+                    btnReactivar.textContent = '♻️ Berriro aktibatu';
+                    btnReactivar.addEventListener('click', () => reactivarParticipante(p.nombre));
+                    botones.appendChild(btnReactivar);
+                    if (puedeBorrarParticipante(p.nombre)) {
+                        const btnBorrar = document.createElement('button');
+                        btnBorrar.type = 'button';
+                        btnBorrar.className = 'btn-peligro';
+                        btnBorrar.style.cssText = 'padding: 8px 12px; font-size: 12px;';
+                        btnBorrar.textContent = '🗑️ Ezabatu';
+                        btnBorrar.addEventListener('click', () => borrarParticipante(p.nombre));
+                        botones.appendChild(btnBorrar);
+                    }
+                }
+                fila.appendChild(botones);
+                cont.appendChild(fila);
+            });
+        }
+
+        function renderizarParticipantes(extras = []) {
+            const activos = nombresParticipantes().filter(esParticipanteActivo);
+            const cabecera = document.getElementById('participantes-cabecera');
+            if (cabecera) cabecera.textContent = activos.join(', ');
+
+            const extrasFormulario = [
+                document.getElementById('conductor-viaje').value,
+                ...Array.from(document.querySelectorAll('#pasajeros-checkboxes .pasajero-viaje:checked')).map(el => el.value)
+            ].filter(Boolean);
+            const nombresFormulario = [...new Set([...activos, ...extras, ...extrasFormulario])];
+            rellenarSelect(document.getElementById('conductor-viaje'), nombresFormulario, '-- Hautatu --');
+            rellenarSelect(document.getElementById('liq-de'), activos, '-- Hautatu --');
+            rellenarSelect(document.getElementById('liq-para'), activos, '-- Hautatu --');
+            actualizarCheckboxesPasajeros(extras);
+            renderizarListaParticipantes();
+        }
+
         // ===== PASAJEROS DINÁMICOS =====
-        function actualizarCheckboxesPasajeros() {
+        function actualizarCheckboxesPasajeros(extras = []) {
             const conductor = document.getElementById('conductor-viaje').value;
             const cont = document.getElementById('pasajeros-checkboxes');
+            if (!cont) return;
+            const marcados = new Set(Array.from(cont.querySelectorAll('.pasajero-viaje:checked')).map(el => el.value));
+            const activos = nombresParticipantes().filter(esParticipanteActivo);
+            const nombres = [...new Set([...activos, ...extras])].filter(p => p !== conductor);
             cont.innerHTML = '';
-            PARTICIPANTES.forEach(p => {
-                if (p !== conductor) {
-                    const id = 'pasajero-' + p.toLowerCase();
-                    cont.innerHTML += `<div class="checkbox-item"><input type="checkbox" id="${id}" value="${p}" class="pasajero-viaje" aria-label="Pasajero ${p}"><label for="${id}">${p}</label></div>`;
-                }
+            nombres.forEach((p, i) => {
+                const id = `pasajero-${i}`;
+                const item = document.createElement('div');
+                item.className = 'checkbox-item';
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.id = id;
+                input.value = p;
+                input.className = 'pasajero-viaje';
+                input.setAttribute('aria-label', `Pasajero ${p}`);
+                input.checked = marcados.has(p);
+                const label = document.createElement('label');
+                label.htmlFor = id;
+                label.textContent = etiquetaParticipante(p);
+                item.appendChild(input);
+                item.appendChild(label);
+                cont.appendChild(item);
             });
         }
 
@@ -1446,7 +1762,7 @@
         guardar: () => {
             const fecha = document.getElementById('fecha-viaje').value;
             const conductor = document.getElementById('conductor-viaje').value;
-            const pasajeros = Array.from(document.querySelectorAll('.pasajero-viaje:checked')).map(el => el.value);
+            const pasajeros = Array.from(document.querySelectorAll('#pasajeros-checkboxes .pasajero-viaje:checked')).map(el => el.value);
             const valorViaje = parseFloat(document.getElementById('valor-viaje').value);
             const dinero = parseFloat(document.getElementById('dinero-viaje').value) || 0;
             // Validaciones
@@ -1529,16 +1845,16 @@
                 
                 // Cargar datos en el formulario
                 document.getElementById('fecha-viaje').value = registro.fecha;
+                const pasajerosRegistro = Array.isArray(registro.pasajeros) ? registro.pasajeros : [];
+                const extras = [registro.conductor, ...pasajerosRegistro].filter(Boolean);
+                renderizarParticipantes(extras);
                 document.getElementById('conductor-viaje').value = registro.conductor;
-                actualizarCheckboxesPasajeros();
-                
+                actualizarCheckboxesPasajeros(extras);
+
                 // Marcar pasajeros después de que se actualicen los checkboxes
-                setTimeout(() => {
-                    registro.pasajeros.forEach(p => {
-                        const checkbox = document.querySelector(`.pasajero-viaje[value="${p}"]`);
-                        if (checkbox) checkbox.checked = true;
-                    });
-                }, 20);
+                document.querySelectorAll('#pasajeros-checkboxes .pasajero-viaje').forEach(checkbox => {
+                    checkbox.checked = pasajerosRegistro.includes(checkbox.value);
+                });
                 
                 document.getElementById('valor-viaje').value = registro.valorViaje !== undefined ? registro.valorViaje : 1;
                 document.getElementById('dinero-viaje').value = registro.dinero || '';
@@ -1557,15 +1873,20 @@
                 // Valores iniciales base
                 const base = { 'Iosu': -0.14, 'Asier': 0.34, 'Itziar': -0.27, 'Lide': 0.07 };
                 const saldos = { ...base };
-                PARTICIPANTES.forEach(p => { if (!(p in saldos)) saldos[p] = 0; });
+                nombresParticipantes().forEach(p => asegurarSaldo(saldos, p));
                 const registros = Storage.getRegistros();
                 registros.forEach(reg => {
                     if (reg.tipo === 'liquidacion') return; // las liquidaciones solo afectan al dinero
+                    const pasajeros = Array.isArray(reg.pasajeros) ? reg.pasajeros : [];
                     const valorViaje = reg.valorViaje !== undefined ? reg.valorViaje : 1;
-                    const totalPersonas = reg.pasajeros.length + 1;
+                    const totalPersonas = pasajeros.length + 1;
                     const costoPorPersona = valorViaje / totalPersonas;
-                    saldos[reg.conductor] += (valorViaje - costoPorPersona);
-                    reg.pasajeros.forEach(pasajero => { saldos[pasajero] -= costoPorPersona; });
+                    asegurarSaldo(saldos, reg.conductor);
+                    if (reg.conductor) saldos[reg.conductor] += (valorViaje - costoPorPersona);
+                    pasajeros.forEach(pasajero => {
+                        asegurarSaldo(saldos, pasajero);
+                        if (pasajero) saldos[pasajero] -= costoPorPersona;
+                    });
                 });
                 // Truncar a dos decimales
                 Object.keys(saldos).forEach(p => {
@@ -1575,25 +1896,33 @@
             },
             calcularSaldosDinero: () => {
                 const saldos = {};
-                PARTICIPANTES.forEach(p => saldos[p] = 0);
+                nombresParticipantes().forEach(p => asegurarSaldo(saldos, p));
                 const registros = Storage.getRegistros();
                 registros.forEach(reg => {
                     if (reg.tipo === 'liquidacion') {
                         if (reg.subtipo === 'total') {
-                            Object.entries(reg.ajustes || {}).forEach(([p, v]) => { if (p in saldos) saldos[p] += v; });
+                            Object.entries(reg.ajustes || {}).forEach(([p, v]) => {
+                                asegurarSaldo(saldos, p);
+                                if (p) saldos[p] += Number(v) || 0;
+                            });
                         } else if (reg.subtipo === 'parcial') {
                             // de pagó a para: de reduce su deuda, para reduce su crédito
-                            if (reg.de in saldos) saldos[reg.de] += reg.cantidad;
-                            if (reg.para in saldos) saldos[reg.para] -= reg.cantidad;
+                            asegurarSaldo(saldos, reg.de);
+                            asegurarSaldo(saldos, reg.para);
+                            if (reg.de) saldos[reg.de] += reg.cantidad;
+                            if (reg.para) saldos[reg.para] -= reg.cantidad;
                         }
                         return;
                     }
-                    const totalPersonas = reg.pasajeros.length + 1;
-                    if (reg.dinero > 0 && reg.pasajeros.length > 0) {
+                    const pasajeros = Array.isArray(reg.pasajeros) ? reg.pasajeros : [];
+                    const totalPersonas = pasajeros.length + 1;
+                    if (reg.dinero > 0 && pasajeros.length > 0) {
+                        asegurarSaldo(saldos, reg.conductor);
+                        pasajeros.forEach(pasajero => asegurarSaldo(saldos, pasajero));
                         const deudaPorPersona = reg.dinero / totalPersonas;
-                        saldos[reg.conductor] -= deudaPorPersona * reg.pasajeros.length;
-                        reg.pasajeros.forEach(pasajero => {
-                            saldos[pasajero] += deudaPorPersona;
+                        if (reg.conductor) saldos[reg.conductor] -= deudaPorPersona * pasajeros.length;
+                        pasajeros.forEach(pasajero => {
+                            if (pasajero) saldos[pasajero] += deudaPorPersona;
                         });
                     }
                 });
@@ -1617,11 +1946,14 @@
                 const ordenados = Object.entries(saldos).sort((a, b) => a[1] - b[1]);
 
                 ordenados.forEach(([persona, saldo]) => {
+                    const activo = esParticipanteActivo(persona);
+                    if (!activo && saldo === 0) return;
                     const claseBalance = saldo > 0 ? 'saldo-positivo' : (saldo < 0 ? 'saldo-negativo' : 'saldo-cero');
+                    const sufijo = activo ? '' : ' <span style="font-size: 12px; color: #95a5a6;">(inaktibo)</span>';
                     
                     const fila = `
                         <tr>
-                            <td>${persona}</td>
+                            <td>${escaparHtml(persona)}${sufijo}</td>
                             <td class="${claseBalance}">${saldo > 0 ? '+' : ''}${saldo.toFixed(2)} viajes</td>
                         </tr>
                     `;
@@ -1634,13 +1966,18 @@
                 const tabla = document.getElementById('tabla-saldos-dinero');
                 tabla.innerHTML = '';
 
-                PARTICIPANTES.forEach(persona => {
-                    const saldo = saldos[persona];
+                const nombres = [...new Set([...nombresParticipantes(), ...Object.keys(saldos)])];
+                nombres.forEach(persona => {
+                    const saldo = Number(saldos[persona] || 0);
+                    const activo = esParticipanteActivo(persona);
+                    const redondeado = Number(saldo.toFixed(2));
+                    if (!activo && redondeado === 0) return;
                     const claseBalance = saldo > 0 ? 'saldo-positivo' : (saldo < 0 ? 'saldo-negativo' : 'saldo-cero');
+                    const sufijo = activo ? '' : ' <span style="font-size: 12px; color: #95a5a6;">(inaktibo)</span>';
                     
                     const fila = `
                         <tr>
-                            <td>${persona}</td>
+                            <td>${escaparHtml(persona)}${sufijo}</td>
                             <td class="${claseBalance}">${saldo > 0 ? '+' : ''}${saldo.toFixed(2)} €</td>
                         </tr>
                     `;
@@ -1697,6 +2034,18 @@
                 if (historiales.length === 0) return;
 
                 actualizarOpcionesFiltroAnioHistorial(registros);
+
+                const selectorGidari = document.getElementById('historial-gidari-filtro');
+                if (selectorGidari) {
+                    const enRegistros = nombresEnRegistros(registros);
+                    const nombresFiltro = [...new Set([...nombresParticipantes(), ...enRegistros])]
+                        .filter(nombre => esParticipanteActivo(nombre) || enRegistros.has(nombre));
+                    rellenarSelect(selectorGidari, nombresFiltro, 'Guztiak');
+                    if (historialGidariFiltro && !nombresFiltro.includes(historialGidariFiltro)) {
+                        historialGidariFiltro = '';
+                        selectorGidari.value = '';
+                    }
+                }
                 
                 if (registros.length === 0) {
                     historiales.forEach(historial => {
@@ -1877,12 +2226,11 @@
             limpiarFormulario: () => {
                 const hoy = new Date().toISOString().split('T')[0];
                 document.getElementById('fecha-viaje').value = hoy;
+                rellenarSelect(document.getElementById('conductor-viaje'), participantesActivos().map(p => p.nombre), '-- Hautatu --');
                 document.getElementById('conductor-viaje').value = '';
                 document.getElementById('valor-viaje').value = '1';
                 document.getElementById('dinero-viaje').value = '';
-                setTimeout(() => {
-                    document.querySelectorAll('.pasajero-viaje').forEach(el => el.checked = false);
-                }, 10);
+                actualizarCheckboxesPasajeros();
                 
                 // Resetear modo edición
                 registroEnEdicion = null;
@@ -1979,12 +2327,6 @@
 
         // ===== ESTATISTIKAK =====
         const MESES_CORTOS = ['urt', 'ots', 'mar', 'api', 'mai', 'eka', 'uzt', 'abu', 'ira', 'urr', 'aza', 'abe'];
-        const COLORES_PERSONA = {
-            Iosu: '#667eea',
-            Lide: '#e84393',
-            Asier: '#00b894',
-            Itziar: '#e17055'
-        };
 
         const Estadisticas = {
             anioFiltro: '',
@@ -2116,9 +2458,11 @@
                 const mediaPasajeros = totalViajes ? totalPasajeros / totalViajes : 0;
 
                 const porGidari = {};
-                PARTICIPANTES.forEach(p => { porGidari[p] = 0; });
+                nombresParticipantes().forEach(p => { porGidari[p] = 0; });
                 viajes.forEach(reg => {
-                    if (reg.conductor in porGidari) porGidari[reg.conductor]++;
+                    if (!reg.conductor) return;
+                    if (!Object.prototype.hasOwnProperty.call(porGidari, reg.conductor)) porGidari[reg.conductor] = 0;
+                    porGidari[reg.conductor]++;
                 });
                 const ranking = Object.entries(porGidari).sort((a, b) => b[1] - a[1]);
                 const [gidariTop, viajesTop] = ranking[0] || ['—', 0];
@@ -2170,9 +2514,14 @@
 
                 // Series: una línea por persona + total discontinuo
                 const indice = new Map(meses.map((b, i) => [Estadisticas.claveMes(b.anio, b.mes), i]));
-                const series = PARTICIPANTES.map(persona => ({
+                const nombresSerie = nombresParticipantes()
+                    .filter(persona => esParticipanteActivo(persona) || viajes.some(reg => reg.conductor === persona));
+                viajes.forEach(reg => {
+                    if (reg.conductor && !nombresSerie.includes(reg.conductor)) nombresSerie.push(reg.conductor);
+                });
+                const series = nombresSerie.map(persona => ({
                     nombre: persona,
-                    color: COLORES_PERSONA[persona] || '#667eea',
+                    color: colorPersona(persona),
                     guiones: false,
                     valores: meses.map(() => 0)
                 }));
@@ -2323,9 +2672,20 @@
                     return;
                 }
 
-                const datos = PARTICIPANTES.map(persona => ({
+                const nombresDatos = new Set();
+                nombresParticipantes().forEach(persona => {
+                    if (esParticipanteActivo(persona)) nombresDatos.add(persona);
+                });
+                viajes.forEach(reg => {
+                    if (reg.conductor) nombresDatos.add(reg.conductor);
+                    (Array.isArray(reg.pasajeros) ? reg.pasajeros : []).forEach(pasajero => {
+                        if (pasajero) nombresDatos.add(pasajero);
+                    });
+                });
+
+                const datos = [...nombresDatos].map(persona => ({
                     nombre: persona,
-                    color: COLORES_PERSONA[persona] || '#667eea',
+                    color: colorPersona(persona),
                     gidari: 0,
                     bidaiari: 0
                 }));
@@ -2379,9 +2739,18 @@
             const hoy = new Date().toISOString().split('T')[0];
             document.getElementById('fecha-viaje').value = hoy;
             document.getElementById('liq-fecha').value = hoy;
-            // Inicializar checkboxes pasajeros
-            actualizarCheckboxesPasajeros();
-            document.getElementById('conductor-viaje').addEventListener('change', actualizarCheckboxesPasajeros);
+            // Inicializar participantes y checkboxes pasajeros
+            renderizarParticipantes();
+            document.getElementById('conductor-viaje').addEventListener('change', () => actualizarCheckboxesPasajeros());
+            const btnAnadirParticipante = document.getElementById('btn-anadir-participante');
+            if (btnAnadirParticipante) btnAnadirParticipante.addEventListener('click', anadirParticipante);
+            const inputNuevoParticipante = document.getElementById('nuevo-participante-nombre');
+            if (inputNuevoParticipante) inputNuevoParticipante.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    anadirParticipante();
+                }
+            });
             // Botones Registro
             document.getElementById('btn-guardar-registro').addEventListener('click', SistemaRegistro.guardar);
             document.getElementById('btn-limpiar-registro').addEventListener('click', () => {

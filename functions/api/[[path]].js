@@ -1,10 +1,35 @@
 const GITHUB_API = 'https://api.github.com';
 const DEFAULT_REPOSITORY = 'iosugomez/kotxea-backend';
 const DATA_PATH = 'datos/datos.json';
+const CONFIG_PATH = 'datos/config.json';
 const CSV_VIAJES_PATH = 'datos/viajes.csv';
 const CSV_DINERO_PATH = 'datos/dinero.csv';
-const PARTICIPANTES = ['Iosu', 'Lide', 'Asier', 'Itziar'];
 const BALANCES_BASE = { Iosu: -0.14, Asier: 0.34, Itziar: -0.27, Lide: 0.07 };
+const PARTICIPANTES_POR_DEFECTO = [
+    { nombre: 'Iosu', activo: true, color: '#667eea' },
+    { nombre: 'Lide', activo: true, color: '#e84393' },
+    { nombre: 'Asier', activo: true, color: '#00b894' },
+    { nombre: 'Itziar', activo: true, color: '#e17055' }
+];
+
+function configPorDefecto() {
+    return { participantes: PARTICIPANTES_POR_DEFECTO.map(p => ({ ...p })) };
+}
+
+function validarConfig(config) {
+    if (!config || typeof config !== 'object' || !Array.isArray(config.participantes)) return false;
+    const vistos = new Set();
+    for (const p of config.participantes) {
+        if (!p || typeof p !== 'object') return false;
+        if (typeof p.nombre !== 'string' || !p.nombre.trim() || p.nombre !== p.nombre.trim()) return false;
+        const clave = p.nombre.toLowerCase();
+        if (vistos.has(clave)) return false;
+        vistos.add(clave);
+        if (Object.hasOwn(p, 'activo') && typeof p.activo !== 'boolean') return false;
+        if (p.color !== undefined && (typeof p.color !== 'string' || !p.color)) return false;
+    }
+    return vistos.size > 0;
+}
 
 class GitHubError extends Error {
     constructor(status, message) {
@@ -115,26 +140,82 @@ async function readRecords(env) {
     return readRecordsAtHead(env, ref.object.sha);
 }
 
+async function readConfig(env) {
+    const { getRefPath } = await currentBranch(env);
+    const ref = await githubRequest(env, getRefPath);
+    const content = await getFileAtCommit(env, CONFIG_PATH, ref.object.sha);
+    if (!content) return configPorDefecto();
+    try {
+        const data = JSON.parse(content);
+        return data && Array.isArray(data.participantes) ? data : configPorDefecto();
+    } catch {
+        return configPorDefecto();
+    }
+}
+
+async function commitConfig(env, config, commitMessage) {
+    const { branch, getRefPath, updateRefPath } = await currentBranch(env);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+        const ref = await githubRequest(env, getRefPath);
+        const parentSha = ref.object.sha;
+        const parent = await githubRequest(env, `/git/commits/${encodeURIComponent(parentSha)}`);
+        const tree = await githubRequest(env, '/git/trees', {
+            method: 'POST',
+            body: JSON.stringify({
+                base_tree: parent.tree.sha,
+                tree: [
+                    {
+                        path: CONFIG_PATH,
+                        mode: '100644',
+                        type: 'blob',
+                        content: JSON.stringify(config, null, 2)
+                    }
+                ]
+            })
+        });
+        const commit = await githubRequest(env, '/git/commits', {
+            method: 'POST',
+            body: JSON.stringify({
+                message: commitMessage,
+                tree: tree.sha,
+                parents: [parentSha]
+            })
+        });
+        try {
+            await githubRequest(env, updateRefPath, {
+                method: 'PATCH',
+                body: JSON.stringify({ sha: commit.sha, force: false })
+            });
+            return config;
+        } catch (error) {
+            if ((error.status === 409 || error.status === 422) && attempt < 3) continue;
+            throw error;
+        }
+    }
+    throw new Error(`No se pudo actualizar la rama ${branch} tras varios intentos concurrentes.`);
+}
+
 function csvPassengers(registro) {
     return Array.isArray(registro.pasajeros) ? registro.pasajeros : [];
 }
 
 export function generarCsvViajes(registros) {
     const saldos = { ...BALANCES_BASE };
+    const asegurar = persona => {
+        if (typeof persona === 'string' && persona && !Object.hasOwn(saldos, persona)) saldos[persona] = 0;
+    };
     for (const registro of registros) {
         if (registro.tipo === 'liquidacion') continue;
         const pasajeros = csvPassengers(registro);
         const conductor = registro.conductor;
-        if (!Object.hasOwn(saldos, conductor)) {
-            throw new Error(`Participante no reconocido: ${conductor || '(vacío)'}.`);
-        }
+        asegurar(conductor);
+        for (const pasajero of pasajeros) asegurar(pasajero);
+        if (!conductor) continue;
         const valorViaje = Number(registro.valorViaje ?? 1);
         const parte = valorViaje / (pasajeros.length + 1);
         saldos[conductor] += valorViaje - parte;
         for (const pasajero of pasajeros) {
-            if (!Object.hasOwn(saldos, pasajero)) {
-                throw new Error(`Participante no reconocido: ${pasajero}.`);
-            }
+            if (!pasajero) continue;
             saldos[pasajero] -= parte;
         }
     }
@@ -154,16 +235,22 @@ export function generarCsvViajes(registros) {
 }
 
 export function generarCsvDinero(registros) {
-    const saldos = Object.fromEntries(PARTICIPANTES.map(persona => [persona, 0]));
+    const saldos = Object.fromEntries(PARTICIPANTES_POR_DEFECTO.map(p => [p.nombre, 0]));
+    const asegurar = persona => {
+        if (typeof persona === 'string' && persona && !Object.hasOwn(saldos, persona)) saldos[persona] = 0;
+    };
     for (const registro of registros) {
         const pasajeros = csvPassengers(registro);
         if (registro.tipo === 'liquidacion') {
             if (registro.subtipo === 'total') {
                 for (const [persona, ajuste] of Object.entries(registro.ajustes || {})) {
+                    asegurar(persona);
                     if (Object.hasOwn(saldos, persona)) saldos[persona] += Number(ajuste);
                 }
             } else if (registro.subtipo === 'parcial') {
                 const cantidad = Number(registro.cantidad || 0);
+                asegurar(registro.de);
+                asegurar(registro.para);
                 if (Object.hasOwn(saldos, registro.de)) saldos[registro.de] += cantidad;
                 if (Object.hasOwn(saldos, registro.para)) saldos[registro.para] -= cantidad;
             }
@@ -172,6 +259,8 @@ export function generarCsvDinero(registros) {
 
         const dinero = Number(registro.dinero || 0);
         if (dinero > 0 && pasajeros.length > 0) {
+            asegurar(registro.conductor);
+            for (const pasajero of pasajeros) asegurar(pasajero);
             const deuda = dinero / (pasajeros.length + 1);
             if (Object.hasOwn(saldos, registro.conductor)) {
                 saldos[registro.conductor] -= deuda * pasajeros.length;
@@ -364,14 +453,33 @@ export async function onRequest(context) {
             const body = await requestJson(request);
             return jsonResponse({ valid: Boolean(env.USR_TOKEN) && body?.token === env.USR_TOKEN }, body ? 200 : 400);
         }
+        if (method === 'GET' && endpoint === 'config') {
+            return jsonResponse(await readConfig(env));
+        }
+        if (method === 'POST' && endpoint === 'config') {
+            const body = await requestJson(request);
+            if (!body || !validToken(body, env)) {
+                return jsonResponse({ error: body?.token ? 'Authentication failed' : 'No data or token provided' }, body?.token ? 401 : 400);
+            }
+            if (!validarConfig(body.config)) {
+                return jsonResponse({ error: 'Invalid config' }, 400);
+            }
+            const config = await commitConfig(env, body.config, `Update config.json ${timestamp()}`);
+            return jsonResponse({ status: 'ok', config });
+        }
         if (method === 'POST' && endpoint === 'pagos-minimos') {
             const registros = await requestJson(request);
             if (!Array.isArray(registros)) return jsonResponse({ error: 'No data provided' }, 400);
-            const saldos = Object.fromEntries(PARTICIPANTES.map(persona => [persona, 0]));
+            const saldos = Object.fromEntries(PARTICIPANTES_POR_DEFECTO.map(p => [p.nombre, 0]));
+            const asegurar = persona => {
+                if (typeof persona === 'string' && persona && !Object.hasOwn(saldos, persona)) saldos[persona] = 0;
+            };
             for (const registro of registros) {
                 const pasajeros = csvPassengers(registro);
                 const dinero = Number(registro.dinero || 0);
                 if (dinero > 0 && pasajeros.length > 0) {
+                    asegurar(registro.conductor);
+                    for (const pasajero of pasajeros) asegurar(pasajero);
                     const deuda = dinero / (pasajeros.length + 1);
                     if (Object.hasOwn(saldos, registro.conductor)) {
                         saldos[registro.conductor] -= deuda * pasajeros.length;

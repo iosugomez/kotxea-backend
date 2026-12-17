@@ -43,6 +43,45 @@ test('cálculo de pagos mínimos equilibra deudores y acreedores', () => {
     );
 });
 
+test('los participantes nuevos se calculan en los CSV sin listas fijas', () => {
+    const csvViajes = backend.generarCsvViajes([
+        { fecha: '2026-11-30', conductor: 'Ane', pasajeros: ['Iosu'], valorViaje: 1 }
+    ]);
+    assert.match(csvViajes, /Ane,0\.500/);
+    assert.match(csvViajes, /Iosu,-0\.640/);
+
+    const csvDinero = backend.generarCsvDinero([
+        { fecha: '2026-11-30', conductor: 'Ane', pasajeros: ['Iosu', 'Lide'], dinero: 9 }
+    ]);
+    assert.match(csvDinero, /Ane,-6\.00/);
+    assert.match(csvDinero, /Iosu,3\.00/);
+});
+
+test('config rechaza claves incorrectas sin llamar a GitHub', async () => {
+    const originalFetch = globalThis.fetch;
+    let llamado = false;
+    globalThis.fetch = async () => {
+        llamado = true;
+        throw new Error('No debería contactar GitHub');
+    };
+    try {
+        const response = await backend.onRequest({
+            request: new Request('https://kotxea.example/api/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ config: { participantes: [{ nombre: 'Ane' }] }, token: 'incorrecta' })
+            }),
+            env: { USR_TOKEN: 'correcta', GITHUB_TOKEN: 'no-usado' },
+            params: { path: ['config'] }
+        });
+        assert.equal(response.status, 401);
+        assert.deepEqual(await response.json(), { error: 'Authentication failed' });
+        assert.equal(llamado, false);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
 test('verify-token comprueba la clave configurada en Cloudflare', async () => {
     const response = await backend.onRequest({
         request: new Request('https://kotxea.example/api/verify-token', {
