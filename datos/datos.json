@@ -2158,6 +2158,7 @@
       "Lide"
     ],
     "valorViaje": 1,
-    "dinero": 4.16
+    "dinero": 4.16,
+    "marcado": true
   }
 ]
