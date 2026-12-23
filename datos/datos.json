@@ -151,17 +151,16 @@
     "valorViaje": 1
   },
   {
-    "conductor": "Lide",
-    "dinero": 10.35,
-    "fecha": "2026-02-03",
     "id": 1770101765593,
+    "fecha": "2026-02-03",
+    "conductor": "Lide",
     "pasajeros": [
       "Iosu",
       "Asier",
       "Itziar"
     ],
-    "marcado": false,
-    "valorViaje": 1
+    "valorViaje": 1,
+    "dinero": 10.33
   },
   {
     "conductor": "Iosu",
