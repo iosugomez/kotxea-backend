@@ -955,7 +955,8 @@
       "Iosu"
     ],
     "valorViaje": 1,
-    "dinero": 4.08
+    "dinero": 4.08,
+    "marcado": true
   },
   {
     "id": 1780319670780,
