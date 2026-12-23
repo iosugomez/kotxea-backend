@@ -59,7 +59,7 @@
     ],
     "valorViaje": 1,
     "dinero": 10.41,
-    "marcado": false
+    "marcado": true
   },
   {
     "conductor": "Itziar",
