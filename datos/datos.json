@@ -1302,7 +1302,8 @@
       "Itziar"
     ],
     "valorViaje": 0,
-    "dinero": 12.33
+    "dinero": 12.33,
+    "marcado": true
   },
   {
     "id": 1784193666991,
