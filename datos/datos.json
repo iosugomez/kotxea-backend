@@ -160,7 +160,8 @@
       "Itziar"
     ],
     "valorViaje": 1,
-    "dinero": 10.33
+    "dinero": 10.33,
+    "marcado": true
   },
   {
     "conductor": "Iosu",
