@@ -1212,7 +1212,8 @@
       "Asier"
     ],
     "valorViaje": 1,
-    "dinero": 4.06
+    "dinero": 4.06,
+    "marcado": true
   },
   {
     "id": 1783497378119,
