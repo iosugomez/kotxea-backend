@@ -1313,7 +1313,8 @@
       "Iosu"
     ],
     "valorViaje": 1,
-    "dinero": 2.06
+    "dinero": 2.06,
+    "marcado": true
   },
   {
     "conductor": "Lide",
